@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { DataBackup } from './DataBackup.jsx'
+import { LoadBoundary } from './LoadBoundary.jsx'
 import { IosInstallTip } from './IosInstallTip.jsx'
 import { JaPanel } from './JaPanel.jsx'
 import { japanesePhrase } from './voice.js'
@@ -300,9 +301,11 @@ export function App() {
                   返回学习
                 </button>
               </div>
-              <Suspense fallback={<p className="meta study-fallback">正在打开语法…</p>}>
-                <GrammarPanel focusId={grammarFocus} onFocusHandled={() => setGrammarFocus('')} onOpenQuiz={openQuiz} />
-              </Suspense>
+              <LoadBoundary feature="语法">
+                <Suspense fallback={<p className="meta study-fallback">正在打开语法…</p>}>
+                  <GrammarPanel focusId={grammarFocus} onFocusHandled={() => setGrammarFocus('')} onOpenQuiz={openQuiz} />
+                </Suspense>
+              </LoadBoundary>
             </div>
           ) : null}
           {quizOn ? (
@@ -312,9 +315,11 @@ export function App() {
                   返回学习
                 </button>
               </div>
-              <Suspense fallback={<p className="meta study-fallback">正在打开刷题…</p>}>
-                <QuizPanel focusId={quizFocus} onFocusHandled={() => setQuizFocus('')} onOpenGrammar={openGrammar} />
-              </Suspense>
+              <LoadBoundary feature="刷题">
+                <Suspense fallback={<p className="meta study-fallback">正在打开刷题…</p>}>
+                  <QuizPanel focusId={quizFocus} onFocusHandled={() => setQuizFocus('')} onOpenGrammar={openGrammar} />
+                </Suspense>
+              </LoadBoundary>
             </div>
           ) : null}
         </div>

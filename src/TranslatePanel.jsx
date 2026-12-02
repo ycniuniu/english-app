@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { SpeakButton } from './SpeakButton.jsx'
 import { readJson, writeJson } from './storage.js'
 import { PhotoTranslate } from './PhotoTranslate.jsx'
+import { isDefinitelyOffline, TRANSLATE_PANEL_OFFLINE_MESSAGE } from './offline.js'
 import { pronounceText, translateText, translationDirection } from './translate.js'
 
 const MAX = 4000
@@ -72,6 +73,7 @@ export function TranslatePanel({ rate }) {
   }
 
   const spoken = result ? pronounceText(source, result, english) : ''
+  const offline = isDefinitelyOffline()
 
   return (
     <section className={result ? 'panel translate has-result' : 'panel translate'}>
@@ -103,6 +105,10 @@ export function TranslatePanel({ rate }) {
       {error ? (
         <p className="hint" role="alert">
           {error}
+        </p>
+      ) : offline ? (
+        <p className="hint" role="status">
+          {TRANSLATE_PANEL_OFFLINE_MESSAGE}
         </p>
       ) : null}
       {result ? (

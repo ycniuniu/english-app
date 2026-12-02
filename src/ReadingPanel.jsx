@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { featureCacheMissMessage } from './offline.js'
 import { stopSpeech } from './speech.js'
 
 const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1']
@@ -83,7 +84,7 @@ function ArticleView({ id, titleZh, read, onBack, onMarkRead }) {
         </button>
       </div>
       <div className="hub-body article-body">
-        {failed ? <p className="meta">这篇没有打开。</p> : null}
+        {failed ? <p className="meta">{featureCacheMissMessage('这篇短文', { onlineMessage: '这篇没有打开。' })}</p> : null}
         {!doc && !failed ? <p className="meta">正在打开这篇…</p> : null}
         {doc ? (
           <>
@@ -169,7 +170,7 @@ export function ReadingPanel({ lang, articleId, progress, onOpen, onBack, onMark
             </button>
           ))}
         </div>
-        {failed ? <p className="meta">文章列表没有载入。</p> : null}
+        {failed ? <p className="meta">{featureCacheMissMessage('文章目录', { onlineMessage: '文章列表没有载入。' })}</p> : null}
         {!articles && !failed ? <p className="meta">正在打开目录…</p> : null}
         <ul className="reading-list">
           {visible.map((item) => {

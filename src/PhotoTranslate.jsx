@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { formatMegabytes, ocrModelBytes, ocrRuntimeBytes } from './ocr-models.js'
 import { ocrFailureMessage, photoProgressStatus } from './ocr-text.js'
+import { isDefinitelyOffline, PHOTO_OFFLINE_MESSAGE } from './offline.js'
 import { translatePhotoLines } from './photo-translate.js'
 
 export function PhotoTranslate() {
@@ -10,10 +11,22 @@ export function PhotoTranslate() {
   const [busy, setBusy] = useState(false)
   const abortRef = useRef(null)
 
+  function stopIfOffline(event) {
+    if (!isDefinitelyOffline()) return
+    event.preventDefault()
+    setError(PHOTO_OFFLINE_MESSAGE)
+    setStatus('')
+  }
+
   async function onPick(event) {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file || busy) return
+    if (isDefinitelyOffline()) {
+      setError(PHOTO_OFFLINE_MESSAGE)
+      setStatus('')
+      return
+    }
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
@@ -54,7 +67,7 @@ export function PhotoTranslate() {
     <div className="photo-block">
       <p className="kicker">拍照翻译</p>
       <div className="photo-actions">
-        <label className="photo-pick" aria-disabled={busy ? 'true' : undefined}>
+        <label className="photo-pick" aria-disabled={busy ? 'true' : undefined} onClick={stopIfOffline}>
           拍照
           <input
             type="file"
@@ -62,12 +75,13 @@ export function PhotoTranslate() {
             capture="environment"
             aria-label="拍照"
             disabled={busy}
+            onClick={stopIfOffline}
             onChange={onPick}
           />
         </label>
-        <label className="photo-pick" aria-disabled={busy ? 'true' : undefined}>
+        <label className="photo-pick" aria-disabled={busy ? 'true' : undefined} onClick={stopIfOffline}>
           选图
-          <input type="file" accept="image/*" aria-label="选图" disabled={busy} onChange={onPick} />
+          <input type="file" accept="image/*" aria-label="选图" disabled={busy} onClick={stopIfOffline} onChange={onPick} />
         </label>
       </div>
       <p className="photo-note">

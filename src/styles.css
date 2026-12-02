@@ -9,9 +9,9 @@
   --pine-2: #16382c;
   --cinnabar: #c4472f;
   --cinnabar-2: #9d3420;
-  --sans: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
-  --serif: "Playfair Display", "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
-  --display: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", serif;
+  --sans: "PingFang SC", "Hiragino Sans GB", "HarmonyOS Sans SC", "MiSans", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "New York", Georgia, "Times New Roman", "Songti SC", "STSong", serif;
+  --display: "Songti SC", "STSong", "PMingLiU", "Songti TC", "Source Han Serif SC", "Noto Serif CJK SC", serif;
   --ink-gradient: linear-gradient(165deg, #4c3c31 0%, #2b221c 46%, #17130f 100%);
   --pine-gradient: linear-gradient(165deg, #3e7d64 0%, #1e4d3c 48%, #122e24 100%);
   --cinnabar-gradient: linear-gradient(165deg, #d86a52 0%, #c4472f 46%, #8b2d1c 100%);

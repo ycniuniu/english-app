@@ -1,3 +1,4 @@
+import { isDefinitelyOffline, PHOTO_OFFLINE_MESSAGE } from './offline.js'
 import { photoTranslationDirection } from './ocr-text.js'
 import { translateText } from './translate.js'
 
@@ -8,6 +9,8 @@ export async function translatePhotoLines(lines, options = {}) {
   const translateImpl = options.translateImpl || translateText
   const list = (Array.isArray(lines) ? lines : []).map((line) => String(line ?? '').trim()).filter(Boolean)
   if (!list.length) return { ok: false, error: EMPTY, rows: [] }
+  const offline = options.online === false || (options.online !== true && isDefinitelyOffline())
+  if (offline) return { ok: false, error: PHOTO_OFFLINE_MESSAGE, rows: [] }
 
   const rows = []
   for (const source of list) {

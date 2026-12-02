@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { emitShellWorker } from './src/emit-shell-worker.js'
 import { capOrtWasmGlue, ORT_WASM_MEMORY_MARKER } from './src/ort-wasm-cap.js'
 
 function assetText(source) {
@@ -31,7 +32,7 @@ function capOrtWasmMemory() {
 }
 
 export default defineConfig({
-  plugins: [react(), capOrtWasmMemory()],
+  plugins: [react(), capOrtWasmMemory(), emitShellWorker()],
   resolve: {
     alias: [{ find: /^onnxruntime-web$/, replacement: 'onnxruntime-web/wasm' }],
   },

@@ -1,3 +1,4 @@
+import { isDefinitelyOffline, TRANSLATE_OFFLINE_MESSAGE } from './offline.js'
 import { splitSentences } from './text.js'
 
 const ENDPOINT = 'https://api.mymemory.translated.net/get'
@@ -104,9 +105,11 @@ function resolveDirection(text, override) {
   return translationDirection(text)
 }
 
-export async function translateText(text, { fetchImpl = fetch, signal, maxBytes = DEFAULT_MAX_BYTES, direction: directionOverride } = {}) {
+export async function translateText(text, { fetchImpl = fetch, signal, maxBytes = DEFAULT_MAX_BYTES, direction: directionOverride, online } = {}) {
   const trimmed = String(text ?? '').trim()
   if (!trimmed) return { ok: false, error: '请先输入要翻译的内容。' }
+  const offline = online === false || (online !== true && isDefinitelyOffline())
+  if (offline) return { ok: false, error: TRANSLATE_OFFLINE_MESSAGE }
 
   const direction = resolveDirection(trimmed, directionOverride)
   const chunks = packForTranslation(trimmed, maxBytes)

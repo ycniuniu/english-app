@@ -4,6 +4,7 @@ import { SpeakButton } from './SpeakButton.jsx'
 import { SpellDock, focusSpellInput } from './SpellDock.jsx'
 import { speakText, stopSpeech, useSpeech } from './speech.js'
 import { broadPos, describeForms, glossPosVaries, recallGlosses, speakableParts, wordPosLabels } from './word-facts.js'
+import { featureCacheMissMessage } from './offline.js'
 import { readJson, writeJson } from './storage.js'
 import {
   NEW_BATCH,
@@ -342,7 +343,7 @@ export function WordsPanel({ rate }) {
     body = (
       <div className="words-body">
         <p className="meta" role="status">
-          {failed ? '词表没有载入。' : '正在准备词表…'}
+          {failed ? featureCacheMissMessage('词表', { onlineMessage: '词表没有载入。' }) : '正在准备词表…'}
         </p>
         {failed ? (
           <button type="button" className="go" onClick={() => setAttempt((value) => value + 1)}>
