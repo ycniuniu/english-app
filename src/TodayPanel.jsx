@@ -22,7 +22,7 @@ export function TodayPanel({ lang, onLang, onOpen }) {
         </div>
         <button type="button" className="hub-card" onClick={() => onOpen('translate')}>
           <span className="hub-title">翻译</span>
-          <span className="meta">文字翻译和拍照翻译</span>
+          <span className="meta">有网用在线翻译，没网用已下载的离线模型。</span>
         </button>
         <button type="button" className="hub-card" onClick={() => onOpen('vocab')}>
           <span className="hub-title">{lang === 'ja' ? '背日语单词' : '背英语单词'}</span>

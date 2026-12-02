@@ -1,4 +1,4 @@
-import { isHeavyAsset, isOcrChunk } from './shell-paths.js'
+import { RUNTIME_CACHE, isHeavyAsset, isOcrChunk } from './shell-paths.js'
 
 const SHELL_CACHE_PREFIX = 'kaikou-shell-'
 
@@ -10,8 +10,9 @@ export function cacheable(response) {
 }
 
 export function isStaticPath(pathname) {
-  if (isHeavyAsset(pathname) || isOcrChunk(pathname)) return false
+  if (isHeavyAsset(pathname)) return false
   if (pathname.startsWith('/assets/')) return true
+  if (isOcrChunk(pathname)) return false
   if (pathname.startsWith('/ja-reading/')) return true
   return /\.(?:js|css|png|svg|ico|jpg|jpeg|webp|json|webmanifest)$/i.test(pathname)
 }
@@ -28,7 +29,7 @@ export function planRequest(request, origin) {
   if (method !== 'GET') return null
   if (request.headers?.get?.('range')) return null
   const pathname = url.pathname
-  if (pathname === '/sw.js' || isHeavyAsset(pathname) || isOcrChunk(pathname)) return null
+  if (pathname === '/sw.js' || isHeavyAsset(pathname)) return null
   const navigating = request.mode === 'navigate' || request.destination === 'document'
   if (navigating && (pathname === '/' || pathname === '/index.html')) {
     return { kind: 'shell', url, key: `${origin}/` }
@@ -133,14 +134,24 @@ export function startFetch(request, ctx) {
       } catch {
         cache = null
       }
-      const cached = cache ? await matchCached(cache, request, plan.key) : null
+      const runtimeAsset = /\.(?:wasm|mjs)$/i.test(plan.url.pathname)
+      let runtimeCache = null
+      if (runtimeAsset) {
+        try {
+          runtimeCache = await ctx.caches.open(RUNTIME_CACHE)
+        } catch {
+          runtimeCache = null
+        }
+      }
+      const cached = (cache ? await matchCached(cache, request, plan.key) : null) || (runtimeCache ? await runtimeCache.match(plan.key) : null)
       const update = (async () => {
         try {
           const fresh = await ctx.fetchImpl(plan.key)
-          if (cache && fresh && cacheable(fresh)) {
+          const store = runtimeAsset && runtimeCache ? runtimeCache : cache
+          if (store && fresh && cacheable(fresh)) {
             const shellKey = new URL('/index.html', ctx.origin).href
-            await storeResponse(cache, plan.key, fresh.clone())
-            if (plan.kind === 'shell' && plan.key !== shellKey) await storeResponse(cache, shellKey, fresh.clone())
+            await storeResponse(store, plan.key, fresh.clone())
+            if (plan.kind === 'shell' && cache && plan.key !== shellKey) await storeResponse(cache, shellKey, fresh.clone())
           }
           return fresh
         } catch {

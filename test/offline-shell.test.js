@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import { featureCacheMissMessage, PHOTO_OFFLINE_MESSAGE, TRANSLATE_OFFLINE_MESSAGE } from '../src/offline.js'
-import { translatePhotoLines } from '../src/photo-translate.js'
+import { featureCacheMissMessage } from '../src/offline.js'
+import { offlineNeededMessage } from '../src/mt-models.js'
 import { buildPrecachePlan } from '../src/precache-manifest.js'
 import { registerAppShell } from '../src/register-shell.js'
 import { activateShell, installShell, planRequest, startFetch } from '../src/shell-cache.js'
@@ -82,7 +82,7 @@ test('google fonts are not linked and the reading faces are system fonts', () =>
   assert.match(tip, /知道了/)
 })
 
-test('translation and photo translation stop before the network when offline', async () => {
+test('offline text translation asks for the model download instead of calling the network', async () => {
   let calls = 0
   const translated = await translateText('Hello', {
     online: false,
@@ -92,25 +92,12 @@ test('translation and photo translation stop before the network when offline', a
     },
   })
   assert.equal(translated.ok, false)
-  assert.equal(translated.error, TRANSLATE_OFFLINE_MESSAGE)
+  assert.equal(translated.error, offlineNeededMessage())
   assert.match(translated.error, /没有网络/)
   assert.equal(calls, 0)
 
   const empty = await translateText('   ', { online: false })
   assert.match(empty.error, /请先输入/)
-
-  let photoCalls = 0
-  const photo = await translatePhotoLines(['Hello'], {
-    online: false,
-    translateImpl() {
-      photoCalls += 1
-      return Promise.resolve({ ok: true, text: '你好' })
-    },
-  })
-  assert.equal(photo.ok, false)
-  assert.equal(photo.error, PHOTO_OFFLINE_MESSAGE)
-  assert.equal(photo.rows.length, 0)
-  assert.equal(photoCalls, 0)
   assert.match(featureCacheMissMessage('词表', { offline: true }), /词表还没缓存/)
   assert.equal(featureCacheMissMessage('词表', { offline: false, onlineMessage: '词表没有载入。' }), '词表没有载入。')
 })
@@ -119,7 +106,7 @@ test('the shell cache keeps the app and study files, not fonts or OCR models', (
   const chunks = new Map([
     [
       'assets/index-aaa.js',
-      'import "./chunk-bbb.js"; import("./ielts-words-ccc.js"); import("./GrammarPanel-ddd.js"); import("./QuizPanel-hhh.js"); import("./ocr-runtime-eee.js");',
+      'import "./chunk-bbb.js"; import("./ielts-words-ccc.js"); import("./GrammarPanel-ddd.js"); import("./QuizPanel-hhh.js"); import("./ocr-runtime-eee.js"); import("./offline-mt-runtime-zzz.js");',
     ],
     ['assets/chunk-bbb.js', 'export const ready = true'],
     ['assets/ielts-words-ccc.js', 'export const words = []'],
@@ -128,6 +115,8 @@ test('the shell cache keeps the app and study files, not fonts or OCR models', (
     ['assets/pdf-iii.js', 'export const pdf = 1'],
     ['assets/study-fff.js', 'export const points = []'],
     ['assets/ocr-runtime-eee.js', 'import "./ort-wasm-ggg.js"'],
+    ['assets/offline-mt-runtime-zzz.js', 'import "./transformers-yyy.js"'],
+    ['assets/transformers-yyy.js', 'export const runtime = 1'],
     ['assets/ort-wasm-ggg.js', 'export const wasm = 1'],
   ])
   const html = '<link rel="stylesheet" href="/assets/index-aaa.css"><script type="module" src="/assets/index-aaa.js"></script>'
@@ -171,6 +160,8 @@ test('the shell cache keeps the app and study files, not fonts or OCR models', (
   assert.ok(plan.warm.includes('/ja-reading/data/articles.json'))
   const joined = [...plan.precache, ...plan.warm].join('\n')
   assert.equal(joined.includes('ocr-runtime'), false)
+  assert.equal(joined.includes('offline-mt'), false)
+  assert.equal(joined.includes('transformers-yyy'), false)
   assert.equal(joined.includes('ort-wasm'), false)
   assert.equal(joined.includes('KleeOne'), false)
   assert.equal(joined.includes('.tar'), false)
@@ -225,7 +216,8 @@ test('an offline visit opens the cached shell and does not answer translation ca
 
   assert.equal(planRequest(request('https://api.mymemory.translated.net/get?q=hi'), origin), null)
   assert.equal(planRequest(request(`${origin}/ocr/model.tar`), origin), null)
-  assert.equal(planRequest(request(`${origin}/assets/ort.wasm`), origin), null)
+  assert.equal(planRequest(request(`${origin}/assets/ort-wasm-simd-threaded.wasm`), origin).kind, 'static')
+  assert.equal(planRequest(request(`${origin}/vendor/ort.wasm`), origin), null)
   assert.equal(planRequest(request(`${origin}/ja-reading/fonts/KleeOne-Regular.ttf`), origin), null)
   assert.equal(planRequest(request(`${origin}/sw.js`), origin), null)
   assert.equal(startFetch(request('https://api.mymemory.translated.net/get?q=hi'), {

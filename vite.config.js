@@ -34,7 +34,10 @@ function capOrtWasmMemory() {
 export default defineConfig({
   plugins: [react(), capOrtWasmMemory(), emitShellWorker()],
   resolve: {
-    alias: [{ find: /^onnxruntime-web$/, replacement: 'onnxruntime-web/wasm' }],
+    alias: [
+      { find: /^onnxruntime-web$/, replacement: 'onnxruntime-web/wasm' },
+      { find: 'onnxruntime-web/webgpu', replacement: 'onnxruntime-web/wasm' },
+    ],
   },
   server: {
     host: true,

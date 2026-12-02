@@ -1,6 +1,10 @@
+export const RUNTIME_CACHE = 'kaikou-runtime-v1'
+
 export function isHeavyAsset(pathname) {
   const path = String(pathname || '').split('?')[0]
-  return /\/ocr\/|\.(?:wasm|mjs|tar|ttf|otf|woff2?)$|\/fonts\//i.test(path)
+  if (/\/ocr\/|\.(?:tar|ttf|otf|woff2?)$|\/fonts\//i.test(path)) return true
+  if (/\.(?:wasm|mjs)$/i.test(path) && !path.startsWith('/assets/')) return true
+  return false
 }
 
 export function isOcrChunk(name) {

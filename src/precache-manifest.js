@@ -13,7 +13,7 @@ function pathnameOf(file) {
 }
 
 function skipInstall(name) {
-  return /pdf(?:\.worker)?[-.]|worker-entry/i.test(String(name || ''))
+  return /pdf(?:\.worker)?[-.]|worker-entry|offline-mt|ort-setup|ocr-runtime|\.(?:wasm|mjs)$/i.test(String(name || ''))
 }
 
 function allowedFile(name) {
@@ -46,11 +46,11 @@ export function buildPrecachePlan({ html, chunks, cssFiles = [], publicPaths = [
     const code = files.get(name) || ''
     const imports = extractImports(code)
     for (const spec of imports.linked) {
-      if (!isLocalSpecifier(spec) || /ocr-runtime/i.test(spec)) continue
+      if (!isLocalSpecifier(spec) || /ocr-runtime|offline-mt|ort-setup/i.test(spec)) continue
       walk(resolveSpecifier(name, spec), bucket)
     }
     for (const spec of imports.dynamic) {
-      if (!isLocalSpecifier(spec) || /ocr-runtime/i.test(spec)) continue
+      if (!isLocalSpecifier(spec) || /ocr-runtime|offline-mt|ort-setup/i.test(spec)) continue
       walk(resolveSpecifier(name, spec), 'warm')
     }
   }
