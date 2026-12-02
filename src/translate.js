@@ -1,3 +1,5 @@
+import { isDefinitelyOffline } from './offline.js'
+import { findReadyHost, offlineNeededMessage, resolveTranslation } from './mt-models.js'
 import { splitSentences } from './text.js'
 
 const ENDPOINT = 'https://api.mymemory.translated.net/get'
@@ -8,12 +10,8 @@ export function pronounceText(source, result, english) {
 }
 
 export function translationDirection(text) {
-  const cjk = (String(text).match(/[\u4e00-\u9fff]/g) || []).length
-  const latin = (String(text).match(/[A-Za-z]/g) || []).length
-  if (cjk > latin) {
-    return { from: 'zh-CN', to: 'en', english: true, label: '中文 → 英文' }
-  }
-  return { from: 'en', to: 'zh-CN', english: false, label: '英文 → 中文' }
+  const direction = resolveTranslation(text, 'auto')
+  return { from: direction.from, to: direction.to, english: direction.english, label: direction.label }
 }
 
 function utf8Bytes(value) {
@@ -92,49 +90,72 @@ export function parseMyMemory(data) {
   return { ok: true, text }
 }
 
-function resolveDirection(text, override) {
+function resolveDirection(text, override, mode) {
   if (override && typeof override.from === 'string' && typeof override.to === 'string') {
     return {
       from: override.from,
       to: override.to,
       english: Boolean(override.english),
       label: typeof override.label === 'string' ? override.label : '',
+      route: Array.isArray(override.route) ? override.route : resolveTranslation(text, mode).route,
+      pivot: Boolean(override.pivot),
     }
   }
-  return translationDirection(text)
+  return resolveTranslation(text, mode || 'auto')
 }
 
-export async function translateText(text, { fetchImpl = fetch, signal, maxBytes = DEFAULT_MAX_BYTES, direction: directionOverride } = {}) {
+async function offlineResult(trimmed, direction, options, assumeOffline = false) {
+  const ready = options.offlineReady ? await options.offlineReady(direction) : Boolean(await findReadyHost(options.cachesImpl || globalThis.caches))
+  if (!ready) {
+    if (assumeOffline || options.online === false || isDefinitelyOffline()) return { ok: false, error: offlineNeededMessage() }
+    return { ok: false, error: '翻译没有连上，请检查网络后再试。' }
+  }
+  try {
+    const run = options.offlineTranslate || (await import('./offline-mt-runtime.js')).translateOffline
+    const text = await run(trimmed, direction, { signal: options.signal })
+    return { ok: true, text, direction: { ...direction, label: `${direction.label} · 离线` }, offline: true }
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error
+    if (/out of memory|allocate memory|Maximum memory/i.test(`${error?.name || ''} ${error?.message || ''}`)) {
+      return { ok: false, error: '这台手机内存不够，离线模型没有跑起来。' }
+    }
+    return { ok: false, error: '离线翻译没有完成，请再试一次。' }
+  }
+}
+
+export async function translateText(text, options = {}) {
+  const { fetchImpl = fetch, signal, maxBytes = DEFAULT_MAX_BYTES, direction: directionOverride, online, mode } = options
   const trimmed = String(text ?? '').trim()
   if (!trimmed) return { ok: false, error: '请先输入要翻译的内容。' }
-
-  const direction = resolveDirection(trimmed, directionOverride)
-  const chunks = packForTranslation(trimmed, maxBytes)
-  const pieces = []
-
-  for (const chunk of chunks) {
-    const url = new URL(ENDPOINT)
-    url.searchParams.set('q', chunk)
-    url.searchParams.set('langpair', `${direction.from}|${direction.to}`)
-    let response
-    try {
-      response = await fetchImpl(url, { signal })
-    } catch (error) {
-      if (error?.name === 'AbortError') throw error
-      return { ok: false, error: '翻译没有连上，请检查网络后再试。' }
+  const direction = resolveDirection(trimmed, directionOverride, mode)
+  const offline = online === false || (online !== true && isDefinitelyOffline())
+  if (!offline) {
+    const chunks = packForTranslation(trimmed, maxBytes)
+    const pieces = []
+    for (const chunk of chunks) {
+      const url = new URL(ENDPOINT)
+      url.searchParams.set('q', chunk)
+      url.searchParams.set('langpair', `${direction.from}|${direction.to}`)
+      let response
+      try {
+        response = await fetchImpl(url, { signal })
+      } catch (error) {
+        if (error?.name === 'AbortError') throw error
+        return offlineResult(trimmed, direction, options, isDefinitelyOffline())
+      }
+      if (!response.ok) return { ok: false, error: '翻译暂时不可用，请稍后再试。' }
+      let data
+      try {
+        data = await response.json()
+      } catch {
+        return { ok: false, error: '翻译暂时不可用，请稍后再试。' }
+      }
+      const parsed = parseMyMemory(data)
+      if (!parsed.ok) return parsed
+      pieces.push(parsed.text)
     }
-    if (!response.ok) return { ok: false, error: '翻译暂时不可用，请稍后再试。' }
-    let data
-    try {
-      data = await response.json()
-    } catch {
-      return { ok: false, error: '翻译暂时不可用，请稍后再试。' }
-    }
-    const parsed = parseMyMemory(data)
-    if (!parsed.ok) return parsed
-    pieces.push(parsed.text)
+    const joiner = direction.english ? ' ' : ''
+    return { ok: true, text: pieces.join(joiner).trim(), direction }
   }
-
-  const joiner = direction.english ? ' ' : ''
-  return { ok: true, text: pieces.join(joiner).trim(), direction }
+  return offlineResult(trimmed, direction, options, true)
 }
