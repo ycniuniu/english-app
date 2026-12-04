@@ -1590,6 +1590,50 @@ main {
   font-size: 16px;
 }
 
+.backup-body .fact-label {
+  margin-top: 14px;
+}
+
+.sync-code {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper-2);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 15px;
+  line-height: 1.5;
+  word-break: break-all;
+  user-select: all;
+}
+
+.sync-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 8px;
+}
+
+.sync-actions .ghost {
+  margin: 0;
+}
+
+.backup-body input[type='text'] {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--paper-2);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+
+.backup-body button:disabled {
+  opacity: 0.6;
+}
+
 .check-line {
   display: flex;
   gap: 8px;

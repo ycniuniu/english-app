@@ -26,3 +26,10 @@ export const LEGACY_KEYS = [
 export const BACKUP_KEYS = [...LEGACY_KEYS, QUIZ_KEY, GRAMMAR_KEY, READING_PROGRESS_KEY]
 
 export const PROTECTED_WORD_KEYS = [WORD_KEY, JA_WORD_KEY]
+
+// Cloud sync bookkeeping only. These stay out of BACKUP_KEYS so export and import keep the same learning records.
+export const SYNC_CODE_KEY = 'kaikou.sync.code.v1'
+export const SYNC_LAST_KEY = 'kaikou.sync.last.v1'
+export const SYNC_UPLOADED_DAY_KEY = 'kaikou.sync.uploaded-day.v1'
+export const SYNC_CODE_ORIGIN_KEY = 'kaikou.sync.code-origin.v1'
+export const SYNC_STATUS_KEY = 'kaikou.sync.status.v1'
