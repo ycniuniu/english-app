@@ -5,6 +5,7 @@ import { JaPanel } from './JaPanel.jsx'
 import { japanesePhrase } from './voice.js'
 import { legacyTabFor, loadNavigation, NAV_KEY, serializeNavigation } from './navigation.js'
 import { ReadingPanel } from './ReadingPanel.jsx'
+import { JA_READER_KEY, loadJaReader } from './ja-reader-store.js'
 import { loadReadingProgress, markReadingOpened, markReadingRead, READING_PROGRESS_KEY } from './reading-progress.js'
 import { stopSpeech, useSpeech } from './speech.js'
 import { readJson, readString, writeJson, writeString } from './storage.js'
@@ -36,9 +37,10 @@ function loadLang() {
 
 export function App() {
   const opened = loadNavigation(readString)
+  const remembered = loadJaReader(readString(JA_READER_KEY, ''))
   const [tab, setTab] = useState(opened.tab)
   const [study, setStudy] = useState(opened.study)
-  const [articleId, setArticleId] = useState(opened.article)
+  const [articleId, setArticleId] = useState(opened.article || remembered.article || '')
   const [translateOpen, setTranslateOpen] = useState(opened.translate === true)
   const [lang, setLang] = useState(loadLang)
   const [vocabOn, setVocabOn] = useState(() => opened.tab === 'vocab')
@@ -336,6 +338,7 @@ export function App() {
             lang={lang}
             articleId={articleId}
             progress={reading}
+            rate={rate}
             onOpen={openArticle}
             onBack={() => setArticleId('')}
             onMarkRead={(id, read) => setReading((prev) => markReadingRead(prev, id, read))}
