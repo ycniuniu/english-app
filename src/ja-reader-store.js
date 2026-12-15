@@ -1,8 +1,8 @@
 export const JA_READER_KEY = 'kaikou.ja-reader.v1'
 
 const CATEGORIES = new Set(['life', 'town', 'work', 'graded', 'lit', 'tale'])
-const LEVELS = new Set(['N5', 'N4', 'N3', 'N2', 'N1'])
-const ID_RE = /^(?:n[1-5]-\d{2}|biz-\d{2}|tale-\d{2}|lit-\d{2})$/
+const LEVELS = new Set(['原文', 'N5', 'N4', 'N3', 'N2', 'N1'])
+const ID_RE = /^(?:n[1-5]-\d{2}|biz-\d{2}|tale-\d{2}|lit-\d{2}|wn-\d{2})$/
 const GRADED_RE = /^n[1-5]-\d{2}$/
 
 export function emptyJaReader() {

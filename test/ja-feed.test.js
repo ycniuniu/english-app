@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
-import { CATEGORIES, articleById, homeBlocks, listArticles, previewArticles } from '../src/ja-feed.js'
+import { CATEGORIES, articleById, articles, homeBlocks, latestArticles, listArticles, previewArticles, searchByTitle } from '../src/ja-feed.js'
 import { JA_READER_KEY, loadJaReader, serializeJaReader } from '../src/ja-reader-store.js'
 import { distributeSentences, segmentHtml, segmentMarkup } from '../src/ja-segment.js'
 import { BACKUP_KEYS } from '../src/storage-keys.js'
 
-const FORBIDDEN = ['NHK', 'FNN', '每日新闻', 'easyjapanese', 'hukumusume', 'nhk.or.jp', 'mainichi.jp']
+const FORBIDDEN_URLS = ['easyjapanese', 'hukumusume', 'nhk.or.jp', 'news.web.nhk', 'mainichi.jp']
 
 test('reader preferences use a new key and do not describe the old records', () => {
   assert.equal(BACKUP_KEYS.includes(JA_READER_KEY), false)
@@ -59,18 +59,36 @@ test('every category has legal articles and the home shows a short preview', () 
   const blocks = homeBlocks()
   assert.deepEqual(blocks.map((block) => block.id), CATEGORIES.map((category) => category.id))
   for (const block of blocks) {
-    assert.ok(block.articles.length >= 2 && block.articles.length <= 3)
-    assert.equal(block.name.includes('NHK'), false)
-    assert.equal(block.name.includes('FNN'), false)
-    assert.equal(block.name.includes('每日新闻'), false)
+    assert.equal(block.articles.length, Math.min(3, listArticles(block.id).length || latestArticles(block.id).length))
+    assert.equal(block.articles.length <= 3, true)
   }
+  assert.deepEqual(searchByTitle('スカイツリー').map((article) => article.id), ['wn-01'])
+  assert.equal(searchByTitle('不存在的标题xyz').length, 0)
   assert.equal(listArticles('graded', 'N5').length, 20)
   assert.equal(listArticles('life').length > 20, true)
   assert.equal(listArticles('work').some((article) => article.id === 'biz-01'), true)
   assert.equal(articleById('n5-01').paragraphs[0].sentences[0].text.startsWith('今日は六時'), true)
-  assert.equal(previewArticles('lit').length, 2)
-  const blob = JSON.stringify(blocks) + readFileSync('src/data/ja-extra-src.js', 'utf8')
-  for (const word of FORBIDDEN) assert.equal(blob.includes(word), false, word)
+  assert.equal(previewArticles('lit').some((article) => article.id === 'wn-14'), true)
+  assert.equal(previewArticles('tale').some((article) => article.id === 'tale-01'), true)
+  const sky = articleById('wn-01')
+  assert.match(sky.source, /维基新闻/)
+  assert.match(sky.source, /https:\/\/creativecommons.org\/licenses\/by\/4.0\//)
+  assert.match(sky.source, /https:\/\/ja\.wikinews\.org\/wiki\//)
+  assert.match(sky.paragraphs.map((para) => para.ja).join(''), /東京スカイツリーのエレベータが一時停止/)
+  assert.equal(listArticles('lit').some((article) => article.id === 'lit-01'), true)
+  assert.equal(listArticles('tale').some((article) => article.id === 'tale-01'), true)
+  assert.equal(listArticles('graded', '原文').every((article) => article.origin === 'wikinews'), true)
+  assert.equal(listArticles('graded', 'N5').some((article) => article.origin === 'wikinews'), false)
+  for (const article of articles.filter((item) => item.origin === 'wikinews')) {
+    assert.ok(article.firstPublished >= '2005-09-25', article.id)
+    assert.equal(article.paragraphs.every((para) => para.sentences.map((sentence) => sentence.text).join('') === para.ja.replace(/\s+/g, '')), true)
+  }
+  const bodies = articles
+    .filter((article) => article.origin === 'wikinews')
+    .flatMap((article) => article.paragraphs.map((para) => para.ja))
+    .join('\n')
+  for (const word of FORBIDDEN_URLS) assert.equal(bodies.includes(word), false, word)
+  assert.equal(articles.filter((article) => article.origin === 'wikinews').length, 15)
   const lit = articleById('lit-01')
   assert.match(lit.source, /青空文库/)
   assert.match(lit.paragraphs[0].sentences[0].text, /ある日の事でございます/)

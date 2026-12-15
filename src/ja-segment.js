@@ -2,7 +2,7 @@
 // Ruby markup and a small grammar list do the work. A dictionary, when
 // provided, only adds part of speech and a short gloss. It is optional.
 
-const PUNCT = /^[。、．，,.！？!?「」『』（）()［］\[\]…・：:；;〜～\-―—]/
+const PUNCT = /^[。、．，,.！？!?「」『』【】（）()［］\[\]…・：:；;〜～\-―—]/
 
 const GRAMMAR = [
   ['ませんでした', 'u'],

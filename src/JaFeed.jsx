@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { articleById, homeBlocks, listArticles, PAGE_SIZE } from './ja-feed.js'
+import { articleById, homeBlocks, listArticles, PAGE_SIZE, searchByTitle } from './ja-feed.js'
 import { JA_READER_KEY, loadJaReader, serializeJaReader } from './ja-reader-store.js'
 import { posLabel } from './ja-segment.js'
 import { readString, writeString } from './storage.js'
 import { stopSpeech } from './speech.js'
 
 const GRADED = /^n[1-5]-\d{2}$/
-const LEVELS = ['N5', 'N4', 'N3', 'N2', 'N1']
+const LEVELS = ['原文', 'N5', 'N4', 'N3', 'N2', 'N1']
 const COLOR = new Set(['n', 'v', 'a', 'j', 'd', 'p', 'r', 'm'])
 
 function badge(article) {
+  if (article.origin === 'wikinews') return '维基新闻'
   if (article.level) return article.level
   if (article.categories.includes('lit')) return '节选'
   return '原创'
@@ -27,28 +28,71 @@ function statusOf(article, progress, prefs) {
   return '未读'
 }
 
-function Card({ article, progress, prefs, onOpen }) {
+function whenOf(article) {
+  if (article.firstPublished) return article.firstPublished.slice(0, 10)
+  if (article.level) return article.level
+  return ''
+}
+
+function Highlight({ text, query }) {
+  const q = String(query || '').trim()
+  const index = q ? text.indexOf(q) : -1
+  if (index < 0) return text
+  return (
+    <>
+      {text.slice(0, index)}
+      <mark className="ja-hit">{text.slice(index, index + q.length)}</mark>
+      {text.slice(index + q.length)}
+    </>
+  )
+}
+
+function Card({ article, progress, prefs, onOpen, query }) {
+  const when = whenOf(article)
   return (
     <button type="button" className="hub-card" onClick={() => onOpen(article.id)}>
       <span className="hub-title" lang="ja">
-        {article.title}
+        <Highlight text={article.title} query={query} />
       </span>
       <span className="meta">
-        {article.titleZh} · {badge(article)} · {article.chars}字 · {statusOf(article, progress, prefs)}
+        {when ? `${when} · ` : ''}
+        <Highlight text={article.titleZh || ''} query={query} />
+        {` · ${badge(article)} · ${article.chars}字 · ${statusOf(article, progress, prefs)}`}
       </span>
     </button>
   )
 }
 
-function Home({ prefs, progress, onOpen, onCategory }) {
+function TitleSearch({ query, onQuery }) {
+  return (
+    <label className="ja-search-label">
+      <span className="sr">按标题搜索</span>
+      <input
+        className="ja-search"
+        type="search"
+        value={query}
+        placeholder="搜索标题"
+        enterKeyHint="search"
+        onChange={(event) => onQuery(event.target.value)}
+      />
+    </label>
+  )
+}
+
+function Home({ prefs, progress, query, onQuery, onOpen, onCategory }) {
   const blocks = homeBlocks()
+  const found = searchByTitle(query)
   return (
     <section className="panel ja-feed">
       <div className="hub-body">
         <p className="kicker">阅读 · 日语</p>
         <h2>按栏目读</h2>
-        <p className="lead">每栏先放几篇。点「更多」看这一栏的全部。假名、词性和译文都在本机，不从网上取文章。</p>
-        {blocks.map((block) => (
+        <p className="lead">每栏是这一栏最新的 3 篇。标题旁边的「更多」进入该栏全部列表。</p>
+        <TitleSearch query={query} onQuery={onQuery} />
+        {query.trim() ? (
+          <SearchList query={query} articles={found} progress={progress} prefs={prefs} onOpen={onOpen} />
+        ) : null}
+        {query.trim() ? null : blocks.map((block) => (
           <section key={block.id} className="ja-block" aria-label={block.name}>
             <div className="ja-block-head">
               <h3>{block.name}</h3>
@@ -60,7 +104,7 @@ function Home({ prefs, progress, onOpen, onCategory }) {
             <ul className="reading-list">
               {block.articles.map((article) => (
                 <li key={article.id}>
-                  <Card article={article} progress={progress} prefs={prefs} onOpen={onOpen} />
+                  <Card article={article} progress={progress} prefs={prefs} onOpen={onOpen} query={query} />
                 </li>
               ))}
             </ul>
@@ -71,8 +115,24 @@ function Home({ prefs, progress, onOpen, onCategory }) {
   )
 }
 
-function List({ category, prefs, progress, onOpen, onCategory, onLevel, onHome }) {
+function SearchList({ query, articles, progress, prefs, onOpen }) {
+  return (
+    <div>
+      <p className="meta">{articles.length ? `标题里有「${query.trim()}」的 ${articles.length} 篇` : `没有标题包含「${query.trim()}」的文章`}</p>
+      <ul className="reading-list">
+        {articles.map((article) => (
+          <li key={article.id}>
+            <Card article={article} progress={progress} prefs={prefs} onOpen={onOpen} query={query} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+function List({ category, prefs, progress, query, onQuery, onOpen, onCategory, onLevel, onHome }) {
   const rows = listArticles(category.id, category.id === 'graded' ? prefs.level : '')
+  const found = query.trim() ? rows.filter((article) => article.title.includes(query.trim()) || (article.titleZh || '').includes(query.trim())) : null
   const [count, setCount] = useState(PAGE_SIZE)
   const scroller = useRef(null)
   const sentinel = useRef(null)
@@ -129,18 +189,25 @@ function List({ category, prefs, progress, onOpen, onCategory, onLevel, onHome }
         </div>
       ) : null}
       <div className="hub-body" ref={scroller}>
-        <p className="meta">
-          {rows.length} 篇
-          {shown.length < rows.length ? `，已显示 ${shown.length} 篇` : ''}
-        </p>
-        <ul className="reading-list">
-          {shown.map((article) => (
-            <li key={article.id}>
-              <Card article={article} progress={progress} prefs={prefs} onOpen={onOpen} />
-            </li>
-          ))}
-        </ul>
-        <div ref={sentinel} className="ja-sentinel" />
+        <TitleSearch query={query} onQuery={onQuery} />
+        {found ? (
+          <SearchList query={query} articles={found} progress={progress} prefs={prefs} onOpen={onOpen} />
+        ) : (
+          <>
+            <p className="meta">
+              {rows.length} 篇
+              {shown.length < rows.length ? `，已显示 ${shown.length} 篇` : ''}
+            </p>
+            <ul className="reading-list">
+              {shown.map((article) => (
+                <li key={article.id}>
+                  <Card article={article} progress={progress} prefs={prefs} onOpen={onOpen} query={query} />
+                </li>
+              ))}
+            </ul>
+            <div ref={sentinel} className="ja-sentinel" />
+          </>
+        )}
       </div>
     </section>
   )
@@ -371,6 +438,7 @@ function ArticleView({ article, progress, prefs, rate, onBack, onPrefs, onMarkRe
 
 export function JaFeed({ articleId, progress, rate, onOpen, onBack, onMarkRead }) {
   const [prefs, setPrefs] = useState(() => loadJaReader(readString(JA_READER_KEY, '')))
+  const [query, setQuery] = useState('')
   const blocks = homeBlocks()
   const category = blocks.find((block) => block.id === prefs.category) || null
 
@@ -425,8 +493,10 @@ export function JaFeed({ articleId, progress, rate, onOpen, onBack, onMarkRead }
         category={category}
         prefs={prefs}
         progress={progress}
+        query={query}
+        onQuery={setQuery}
         onOpen={onOpen}
-        onCategory={(id) => setPrefs((prev) => ({ ...prev, category: id }))}
+        onCategory={(id) => setPrefs((prev) => ({ ...prev, category: id, level: id === 'graded' ? '原文' : prev.level }))}
         onLevel={(level) => setPrefs((prev) => ({ ...prev, level }))}
         onHome={() => setPrefs((prev) => ({ ...prev, category: '' }))}
       />
@@ -437,8 +507,10 @@ export function JaFeed({ articleId, progress, rate, onOpen, onBack, onMarkRead }
     <Home
       prefs={prefs}
       progress={progress}
+      query={query}
+      onQuery={setQuery}
       onOpen={onOpen}
-      onCategory={(id) => setPrefs((prev) => ({ ...prev, category: id }))}
+      onCategory={(id) => setPrefs((prev) => ({ ...prev, category: id, level: id === 'graded' ? '原文' : prev.level }))}
     />
   )
 }
