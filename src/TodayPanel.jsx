@@ -34,7 +34,7 @@ export function TodayPanel({ lang, onLang, onOpen }) {
         </button>
         <button type="button" className="hub-card" onClick={() => onOpen('reading')}>
           <span className="hub-title">阅读</span>
-          <span className="meta">{lang === 'ja' ? '读一篇带注音的日语短文。' : '英语短文还没有。日语短文要切换到日语再读。'}</span>
+          <span className="meta">{lang === 'ja' ? '按栏目读短文，可开关注音、词性和译文。' : '英语短文还没有。日语短文要切换到日语再读。'}</span>
         </button>
       </div>
     </section>

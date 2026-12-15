@@ -1652,3 +1652,239 @@ main {
   width: 100%;
   margin: 8px 0;
 }
+
+.ja-feed,
+.ja-article {
+  min-height: 0;
+}
+
+.ja-block {
+  margin: 18px 0 8px;
+}
+
+.ja-block-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ja-block-head h3 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.ja-more {
+  width: auto;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--pine);
+  font-weight: 700;
+}
+
+.ja-tabs,
+.ja-levels {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 0 12px 8px;
+  overflow-x: auto;
+}
+
+.ja-tabs button,
+.ja-switches button,
+.ja-player button,
+.ja-sent-play {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fffdf8;
+}
+
+.ja-tabs button {
+  flex: none;
+  padding: 0 12px;
+}
+
+.ja-tabs button[aria-selected='true'] {
+  background: var(--pine-gradient);
+  color: #fbf7f0;
+  border-color: transparent;
+}
+
+.ja-switches {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 0 12px 8px;
+  overflow-x: auto;
+}
+
+.ja-switches button {
+  padding: 0 12px;
+}
+
+.ja-switches button[aria-pressed='true'] {
+  background: var(--pine-gradient);
+  color: #fbf7f0;
+  border-color: transparent;
+}
+
+.ja-legend {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  margin: 0;
+  padding: 0 16px 8px;
+  font-size: 13px;
+}
+
+.ja-read {
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Yu Gothic UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 2.15;
+}
+
+.ja-read h2 {
+  margin: 4px 0 8px;
+  font-size: 28px;
+  line-height: 1.35;
+}
+
+.ja-source {
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.ja-para {
+  margin: 0 0 16px;
+}
+
+.ja-sent {
+  margin: 0 0 8px;
+}
+
+.ja-sent.active {
+  background: #f8e6dc;
+  border-radius: 12px;
+}
+
+.ja-sent-play {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  min-height: 36px;
+  margin-right: 6px;
+  padding: 0;
+  font-size: 13px;
+  vertical-align: middle;
+}
+
+.ja-punct {
+  display: inline;
+}
+
+.tok {
+  display: inline;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+}
+
+.tok:active {
+  transform: none;
+}
+
+.tok.n,
+.tok.r,
+.tok.m {
+  border-bottom-color: #2a6f97;
+}
+
+.tok.v {
+  border-bottom-color: #c4472f;
+}
+
+.tok.a {
+  border-bottom-color: #2f7d4a;
+}
+
+.tok.j {
+  border-bottom-color: #7a4e9a;
+}
+
+.tok.d {
+  border-bottom-color: #b26a00;
+}
+
+.tok.p {
+  border-bottom-color: #8a8178;
+}
+
+.ja-read rt {
+  font-size: 0.42em;
+}
+
+.ja-read[data-furigana='off'] rt {
+  display: none;
+}
+
+.ja-zh {
+  margin: 4px 0 0;
+  color: var(--ink-soft);
+  font-size: 16px;
+  line-height: 1.7;
+}
+
+.ja-player {
+  flex: none;
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px calc(8px + var(--safe-bottom));
+  border-top: 1px solid var(--line);
+  background: #fbf7f0;
+}
+
+.ja-player button {
+  flex: 1;
+  padding: 0 8px;
+}
+
+.ja-sheet {
+  flex: none;
+  margin: 0 12px 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fffdf8;
+}
+
+.ja-sheet p {
+  margin: 0 0 6px;
+}
+
+.ja-sheet-word {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.ja-voice-note {
+  margin: 0;
+  padding: 0 16px 8px;
+}
+
+.ja-sentinel {
+  height: 1px;
+}
